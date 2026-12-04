@@ -46,6 +46,7 @@ button.alt{background:transparent;color:var(--navy);border:2px solid var(--navy)
 button{width:100%;padding:15px;font-size:1.05rem;font-weight:bold;font-family:Arial,Helvetica,sans-serif;color:#fff;background:var(--navy);border:0;border-radius:3px;cursor:pointer}
 @media(prefers-color-scheme:dark){button{color:#10141c}}
 button:disabled{opacity:.6;cursor:wait}
+button#baixar:disabled{opacity:.45;cursor:not-allowed}
 #status{font-family:Arial,Helvetica,sans-serif;margin-top:12px;padding:12px;border-radius:3px;display:none}
 #status.ok{display:block;background:rgba(27,107,58,.12);color:var(--ok);border:1px solid var(--ok)}
 #status.err{display:block;background:rgba(179,38,30,.1);color:var(--err);border:1px solid var(--err)}
@@ -117,7 +118,7 @@ button:disabled{opacity:.6;cursor:wait}
 </fieldset>
 
 <button type="submit" id="btn">Enviar relatório</button>
-<button type="button" class="alt" id="baixar">Baixar PDF preenchido</button>
+<button type="button" class="alt" id="baixar" disabled>Baixar PDF preenchido</button>
 <div id="status" role="status" aria-live="polite"></div>
 </form>
 </div>
@@ -368,11 +369,8 @@ function nomeArquivo(d){
   const dp = String(d.data || "").split("/");           // DD/MM/AAAA → dia e mês
   return `${dp[0]}-${dp[1]} - ${lim(d.nome_operacao)} - ${lim(d.produtor_relatorio)}.pdf`;
 }
-function sucessoComPDF(blob, nome){
-  statusEl.className = "ok"; statusEl.textContent = "Relatório enviado com sucesso. ";
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = nome; a.textContent = "Baixar PDF";
-  statusEl.appendChild(document.createElement("br")); statusEl.appendChild(a);
+function sucessoComPDF(){
+  statusEl.className = "ok"; statusEl.textContent = "Relatório enviado com sucesso. Use o botão \"Baixar PDF preenchido\" para baixar o PDF.";
   statusEl.scrollIntoView({behavior:"smooth", block:"center"});
 }
 
@@ -426,15 +424,13 @@ function coletar(){
 }
 
 // Baixar o PDF preenchido (sem enviar)
-$("#baixar").addEventListener("click", () => {
-  if (!validar()) return;
-  const data = coletar();
-  const doc = gerarPDF(data, cv.toDataURL("image/png"));
-  const nome = nomeArquivo(data);
+let ultimoPdf = null;      // último PDF enviado com sucesso {blob, nome}
+const btnBaixar = $("#baixar");
+btnBaixar.addEventListener("click", () => {
+  if (!ultimoPdf) return;
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(doc.output("blob")); a.download = nome;
+  a.href = URL.createObjectURL(ultimoPdf.blob); a.download = ultimoPdf.nome;
   document.body.appendChild(a); a.click(); a.remove();
-  show("ok", "PDF gerado com a data e hora do preenchimento (" + data.preenchido_em + "). Este botão apenas baixa o arquivo; para registrar na planilha, use \"Enviar relatório\".");
 });
 
 // Enviar para a planilha (+ PDF e anexo no Drive)
@@ -459,7 +455,8 @@ form.addEventListener("submit", async e => {
       body: JSON.stringify(data)
     });
     form.reset(); guBox.innerHTML = ""; limparAssinatura();
-    sucessoComPDF(blobPdf, nomePdf);
+    ultimoPdf = { blob: blobPdf, nome: nomePdf }; btnBaixar.disabled = false;
+    sucessoComPDF();
   }catch(err){
     show("err", "Não foi possível enviar. Verifique sua conexão e tente novamente.");
   }finally{
