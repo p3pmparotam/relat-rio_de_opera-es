@@ -366,7 +366,7 @@ function gerarPDF(d, assinaturaPNG){
 function nomeArquivo(d){
   const lim = s => String(s || "").replace(/[\\\/:*?"<>|]/g, "").trim();
   const dp = String(d.data || "").split("/");           // DD/MM/AAAA → dia e mês
-  return `${dp[0]}-${dp[1]} - ${lim(d.nome_operacao)}.pdf`;
+  return `${dp[0]}-${dp[1]} - ${lim(d.nome_operacao)} - ${lim(d.produtor_relatorio)}.pdf`;
 }
 function sucessoComPDF(blob, nome){
   statusEl.className = "ok"; statusEl.textContent = "Relatório enviado com sucesso. ";
